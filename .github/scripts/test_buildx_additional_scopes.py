@@ -71,10 +71,10 @@ class AdditionalScopes(unittest.TestCase):
 
     def test_compiled_openpgp_file_or_module_version_rejected(self):
         data = data_fixture()
-        data['source']['files'] += shared.MAIN + '\tmodule/golang.org/x/crypto@v0.58.0/openpgp/read.go\t' + 'a' * 64 + '\n'
+        data['source']['files'] += shared.MAIN + '\tmodule/golang.org/x/crypto@v0.59.0/openpgp/read.go\t' + 'a' * 64 + '\n'
         data['baseGuard'] = shared.source_check(data['source'])
         with self.assertRaises(ValueError): additional.qualify(data)
-        data = data_fixture(); data['source']['modulesAfter'] = data['source']['modulesAfter'].replace('v0.58.0', 'v0.59.0')
+        data = data_fixture(); data['source']['modulesAfter'] = data['source']['modulesAfter'].replace('v0.59.0', 'v0.58.0')
         with self.assertRaises(ValueError): additional.qualify(data)
 
     def test_maintained_openpgp_fork_has_a_different_official_module_scope(self):
@@ -90,7 +90,7 @@ class AdditionalScopes(unittest.TestCase):
         self.assertTrue(additional.matches(shared.TARGET, finding, proof))
         self.assertFalse(additional.matches('usr/bin/containerd', finding, proof))
         for field, value in [('VulnerabilityID', 'GO-UNKNOWN'), ('Severity', 'LOW'),
-                             ('InstalledVersion', 'v0.59.0'), ('PkgIdentifier', {'PURL': shared.PURL})]:
+                             ('InstalledVersion', 'v0.58.0'), ('PkgIdentifier', {'PURL': shared.PURL})]:
             changed = dict(finding, **{field: value})
             with self.subTest(field=field): self.assertFalse(additional.matches(shared.TARGET, changed, proof))
 
