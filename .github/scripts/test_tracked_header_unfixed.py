@@ -78,7 +78,7 @@ class TrackedHeaderPolicy(unittest.TestCase):
                 self.registry = dict(copy.deepcopy(original), **mutation)
                 with self.assertRaises(ValueError): self.merge()
         self.registry = original
-        for recipe in ("", self.recipe.replace("3a3adc", "0a3adc"), self.recipe * 2):
+        for recipe in ("", self.recipe.replace(original["packageSource"]["debSha256"], "0" * 64), self.recipe * 2):
             self.recipe = recipe
             with self.assertRaises(ValueError): self.merge()
         self.recipe = "ADD --checksum=sha256:%s %s /tmp/linux-libc-dev.deb\n" % (
