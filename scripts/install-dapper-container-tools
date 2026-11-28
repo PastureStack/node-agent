@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build-only tools: keep containerd 2.2 and runc 1.4 compatibility branches.
+# Build-only tools: keep containerd 2.4 and runc 1.4 compatibility branches.
 set -euo pipefail
 test "$(go env GOVERSION)" = go1.27.4
 test "$HOST_ARCH" = amd64
@@ -13,21 +13,21 @@ fetch() {
     curl --fail --silent --show-error --location --retry 5 "$1" -o "$2"
     printf '%s  %s\n' "$3" "$2" | sha256sum -c -
 }
-fetch https://raw.githubusercontent.com/moby/moby/70efc0e31da3a115fc87574d1b786fa2b867c346/LICENSE \
+fetch https://raw.githubusercontent.com/moby/moby/54cd494d0b39abfc7a958fcc876f706271f8b909/LICENSE \
     "$proof/docker-LICENSE" 7c87873291f289713ac5df48b1f2010eb6963752bbd6b530416ab99fc37914a8
-fetch https://raw.githubusercontent.com/moby/moby/70efc0e31da3a115fc87574d1b786fa2b867c346/NOTICE \
+fetch https://raw.githubusercontent.com/moby/moby/54cd494d0b39abfc7a958fcc876f706271f8b909/NOTICE \
     "$proof/moby-NOTICE" a249c4197359eee43031d16cecb172326f92ee7b6701af99dfe5c3e5b3d5eca9
-fetch https://raw.githubusercontent.com/docker/cli/5457199aa57c45e990c59c89cab5f02b817238d7/NOTICE \
+fetch https://raw.githubusercontent.com/docker/cli/c48360f51c53d2029ab6721ad4d012f9e14df846/NOTICE \
     "$proof/docker-cli-NOTICE" a8c869fbda819afb8d80e0ac19bac52e766bc6c19cb38cf94f52d64c4be2aab6
-fetch https://download.docker.com/linux/static/stable/x86_64/docker-29.9.3.tgz \
-    "$work/docker.tgz" 3fb5d1f13014c18cc54945bc177c58a9056a482dada031e17d12cf2e6922c973
+fetch https://download.docker.com/linux/static/stable/x86_64/docker-29.10.1.tgz \
+    "$work/docker.tgz" 061642059fa7f2ed9b2f04a327a951cff4249585cf04b2661c2a6539197c9962
 # docker-init is native C; retain the verified upstream release payload.
 tar -xzf "$work/docker.tgz" -C "$work" docker/docker-init
 install -m 0755 "$work/docker/docker-init" /usr/bin/docker-init
-fetch https://codeload.github.com/moby/moby/tar.gz/70efc0e31da3a115fc87574d1b786fa2b867c346 \
-    "$work/moby.tgz" 0a58b26c1d14415c24c96b26423d53490d9e869aa26649fd820df8f74aaa6691
-fetch https://codeload.github.com/docker/cli/tar.gz/5457199aa57c45e990c59c89cab5f02b817238d7 \
-    "$work/cli.tgz" 36d502ba53623c50c51fe44f916aeff4c4051b1132aabde2e8982895d0361651
+fetch https://codeload.github.com/moby/moby/tar.gz/54cd494d0b39abfc7a958fcc876f706271f8b909 \
+    "$work/moby.tgz" 5ff26d7e4dc45d883426b2729d105f6ac0f817853257d967b491806551da3e92
+fetch https://codeload.github.com/docker/cli/tar.gz/c48360f51c53d2029ab6721ad4d012f9e14df846 \
+    "$work/cli.tgz" d4655249709af495dc462d55fe0808f7524556b5c7e16965d18a4842d9f8919a
 tar -xzf "$work/moby.tgz" --strip-components=1 -C "$work/moby"
 tar -xzf "$work/cli.tgz" --strip-components=1 -C "$work/cli"
 (
@@ -43,7 +43,7 @@ tar -xzf "$work/cli.tgz" --strip-components=1 -C "$work/cli"
     cp go.sum "$proof/docker-daemon.go.sum"
     export GOFLAGS=-mod=vendor GOPROXY=off GOSUMDB=off
     tags='netgo osusergo static_build nri_no_wasm journald'
-    flags='-w -X github.com/moby/moby/v2/dockerversion.Version=29.9.3 -X github.com/moby/moby/v2/dockerversion.GitCommit=70efc0e -extldflags=-static'
+    flags='-w -X github.com/moby/moby/v2/dockerversion.Version=29.10.1 -X github.com/moby/moby/v2/dockerversion.GitCommit=54cd494 -extldflags=-static'
     CGO_ENABLED=1 go list -deps -tags "$tags" ./cmd/dockerd > "$proof/docker-daemon-package-graph.txt"
     if grep -Eq '^golang.org/x/crypto/openpgp(/|$)' "$proof/docker-daemon-package-graph.txt"; then exit 1; fi
     CGO_ENABLED=1 go build -trimpath -buildvcs=false -tags "$tags" -ldflags "$flags" -o /usr/bin/dockerd ./cmd/dockerd
@@ -64,15 +64,15 @@ tar -xzf "$work/cli.tgz" --strip-components=1 -C "$work/cli"
     cp go.sum "$proof/docker-cli.go.sum"
     export GOPROXY=off
     go build -trimpath -buildvcs=false -tags 'grpcnotrace osusergo netgo' \
-        -ldflags '-X github.com/docker/cli/cli/version.GitCommit=5457199 -X github.com/docker/cli/cli/version.Version=29.9.3 -linkmode external -extldflags=-static' \
+        -ldflags '-X github.com/docker/cli/cli/version.GitCommit=c48360f -X github.com/docker/cli/cli/version.Version=29.10.1 -linkmode external -extldflags=-static' \
         -o /usr/bin/docker ./cmd/docker
 )
 for tool in docker dockerd docker-proxy; do
     test "$(go version "/usr/bin/$tool" | awk '{print $2}')" = go1.27.4
 done
 go version -m /usr/bin/docker | awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.62.0" { found = 1 } END { exit !found }'
-fetch https://codeload.github.com/containerd/containerd/tar.gz/991ca6a8ca58b47346a42093210099e090bc6c1f \
-    "$work/containerd.tgz" 0962ede134cea36107b0cec0ce152bcf47f1bfbd8945bc3b839a2456a389b077
+fetch https://codeload.github.com/containerd/containerd/tar.gz/b7a25261e029d68978bbf290df0a62fc819b3c51 \
+    "$work/containerd.tgz" e38df0eeb40d2304f3450edb148aee838cb0a57f3976a47c78870f92c80f1796
 fetch https://codeload.github.com/opencontainers/runc/tar.gz/bb14dabeb7185bb72c8c86735d090dcb20f36587 \
     "$work/runc.tgz" 0128f07fa8bd2ce25d3debf7b52961a2cdc7fbd5fa2da6e76f460d280641fb1b
 tar -xzf "$work/containerd.tgz" --strip-components=1 -C "$work/containerd"
@@ -106,7 +106,7 @@ tar -xzf "$work/runc.tgz" --strip-components=1 -C "$work/runc"
     for tool in containerd ctr containerd-shim-runc-v2; do
         go list -tags "$tags" -deps "./cmd/$tool" >/dev/null
         go build -trimpath -buildvcs=false -tags "$tags" \
-            -ldflags '-s -w -X github.com/containerd/containerd/v2/version.Version=v2.2.10 -X github.com/containerd/containerd/v2/version.Revision=991ca6a8ca58b47346a42093210099e090bc6c1f' \
+            -ldflags '-s -w -X github.com/containerd/containerd/v2/version.Version=v2.4.2 -X github.com/containerd/containerd/v2/version.Revision=b7a25261e029d68978bbf290df0a62fc819b3c51' \
             -o "/usr/bin/$tool" "./cmd/$tool"
     done
     cp go.mod "$proof/containerd.go.mod"
@@ -137,7 +137,7 @@ if grep -E '^golang.org/x/crypto/openpgp($|/)' "$proof"/*-package-graph.txt; the
     echo 'Unexpected OpenPGP dependency in rebuilt container tools' >&2
     exit 1
 fi
-docker --version | grep -F '29.9.3'
-dockerd --version | grep -F '29.9.3'
-containerd --version | grep -F 'v2.2.10'
+docker --version | grep -F '29.10.1'
+dockerd --version | grep -F '29.10.1'
+containerd --version | grep -F 'v2.4.2'
 runc --version | grep -F '1.4.3'

@@ -20,7 +20,7 @@ PINS = {
     'sourceCommit': '0dbe87f36ed472fe36b6796c3f70b4210a731fc5',
     'sourceArchiveSha256': 'c5c810b083ed3725f7d4299ba01505b5891d164cf81c3398ea4c3b27a3b71149',
     'originalGoModSha256': 'a93029abb94e88ddaa532ddeaab4802259a1025408f1eac417a9886e140067ef',
-    'updatedGoModSha256': 'df111e2b1a93c59d54dcdb60ea0b7d0e87f6b7af169c3eb6b571c880e403bfdc',
+    'updatedGoModSha256': '10602aaf3e9fd22b736bf8677deed3de35ddd5b3900a2a72fcc73f2037b3667f',
     'goVersion': 'go1.27.4', 'goos': 'linux',
 }
 OTEL_TRANSITIONS = {
@@ -116,8 +116,7 @@ def source_check(data):
     require({k: v for k, v in source_files.items() if k[0] == NAMES} == {(NAMES, NAME_FILE): NAME_SHA},
             'Namesgenerator source bytes do not match the official module')
     before, after = data['modulesBefore'].splitlines(), data['modulesAfter'].splitlines()
-    transitions = {'github.com/klauspost/compress': ('v1.20.1', 'v1.20.2'), 'github.com/moby/go-archive': ('v0.2.0', 'v0.3.0'), 'golang.org/x/crypto': ('v0.57.0', 'v0.58.0'), 'golang.org/x/net': ('v0.59.0', 'v0.62.0'), 'golang.org/x/sync': ('v0.23.0', 'v0.24.0'), 'golang.org/x/sys': ('v0.48.0', 'v0.49.0'), 'golang.org/x/telemetry': ('v0.0.0-20260811182544-a038080d80e5', 'v0.0.0-20260924152758-ed294f943157'), 'golang.org/x/term': ('v0.46.0', 'v0.47.0'), 'golang.org/x/text': ('v0.42.0', 'v0.43.0'), 'golang.org/x/tools': ('v0.49.0', 'v0.51.0')}
-    transitions.update(OTEL_TRANSITIONS)
+    transitions = {'github.com/containerd/containerd/v2': ('v2.4.1', 'v2.4.2'), 'github.com/klauspost/compress': ('v1.20.1', 'v1.20.2'), 'github.com/moby/go-archive': ('v0.2.0', 'v0.3.0'), 'go.opentelemetry.io/otel': ('v1.46.0', 'v1.47.0'), 'go.opentelemetry.io/otel/log': (None, 'v1.47.0'), 'go.opentelemetry.io/otel/metric': ('v1.46.0', 'v1.47.0'), 'go.opentelemetry.io/otel/metric/x': ('v0.68.0', 'v0.69.0'), 'go.opentelemetry.io/otel/sdk': ('v1.46.0', 'v1.47.0'), 'go.opentelemetry.io/otel/sdk/metric': ('v1.46.0', 'v1.47.0'), 'go.opentelemetry.io/otel/trace': ('v1.46.0', 'v1.47.0'), 'golang.org/x/crypto': ('v0.57.0', 'v0.59.0'), 'golang.org/x/mod': ('v0.41.0', 'v0.42.0'), 'golang.org/x/net': ('v0.59.0', 'v0.63.0'), 'golang.org/x/sync': ('v0.23.0', 'v0.25.0'), 'golang.org/x/sys': ('v0.48.0', 'v0.50.0'), 'golang.org/x/telemetry': ('v0.0.0-20260811182544-a038080d80e5', 'v0.0.0-20261009151841-97e8ea77aa2a'), 'golang.org/x/term': ('v0.46.0', 'v0.48.0'), 'golang.org/x/text': ('v0.42.0', 'v0.44.0'), 'golang.org/x/tools': ('v0.49.0', 'v0.52.0')}
     changed = tuple(name + ' ' for name in transitions)
     require([s for s in before if not s.startswith(changed)] == [s for s in after if not s.startswith(changed)],
             'Unrelated module version changed')
@@ -138,10 +137,10 @@ def source_check(data):
             require(key not in settings, 'Duplicate binary setting'); settings[key] = value
     require(all(settings.get(k) == v for k, v in {'GOOS': 'linux', 'GOARCH': binding['goarch'], 'CGO_ENABLED': '0'}.items()),
             'Actual binary platform differs from source check')
-    require(all(deps.get(k) == v for k, v in {'golang.org/x/net': 'v0.62.0', 'github.com/moby/go-archive': 'v0.3.0',
+    require(all(deps.get(k) == v for k, v in {'golang.org/x/net': 'v0.63.0', 'github.com/moby/go-archive': 'v0.3.0',
                                             'github.com/docker/docker': 'v28.5.2+incompatible',
-                                            'golang.org/x/crypto': 'v0.58.0', 'golang.org/x/sys': 'v0.49.0',
-                                            'golang.org/x/term': 'v0.47.0', 'golang.org/x/text': 'v0.43.0', 'github.com/klauspost/compress': 'v1.20.2'}.items()), 'Actual binary module identity changed')
+                                            'golang.org/x/crypto': 'v0.59.0', 'golang.org/x/sys': 'v0.50.0',
+                                            'golang.org/x/term': 'v0.48.0', 'golang.org/x/text': 'v0.44.0', 'github.com/klauspost/compress': 'v1.20.2', 'github.com/containerd/containerd/v2': 'v2.4.2'}.items()), 'Actual binary module identity changed')
     require(all(deps.get(module) == OTEL_TRANSITIONS[module][1] for module in
                 ('go.opentelemetry.io/otel', 'go.opentelemetry.io/otel/sdk', 'go.opentelemetry.io/otel/trace')),
             'Actual binary OpenTelemetry module identity changed')

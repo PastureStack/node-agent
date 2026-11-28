@@ -71,10 +71,10 @@ class AdditionalScopes(unittest.TestCase):
 
     def test_compiled_openpgp_file_or_module_version_rejected(self):
         data = data_fixture()
-        data['source']['files'] += shared.MAIN + '\tmodule/golang.org/x/crypto@v0.58.0/openpgp/read.go\t' + 'a' * 64 + '\n'
+        data['source']['files'] += shared.MAIN + '\tmodule/golang.org/x/crypto@v0.59.0/openpgp/read.go\t' + 'a' * 64 + '\n'
         data['baseGuard'] = shared.source_check(data['source'])
         with self.assertRaises(ValueError): additional.qualify(data)
-        data = data_fixture(); data['source']['modulesAfter'] = data['source']['modulesAfter'].replace('v0.58.0', 'v0.59.0')
+        data = data_fixture(); data['source']['modulesAfter'] = data['source']['modulesAfter'].replace('v0.59.0', 'v0.58.0')
         with self.assertRaises(ValueError): additional.qualify(data)
 
     def test_maintained_openpgp_fork_has_a_different_official_module_scope(self):
@@ -90,9 +90,23 @@ class AdditionalScopes(unittest.TestCase):
         self.assertTrue(additional.matches(shared.TARGET, finding, proof))
         self.assertFalse(additional.matches('usr/bin/containerd', finding, proof))
         for field, value in [('VulnerabilityID', 'GO-UNKNOWN'), ('Severity', 'LOW'),
-                             ('InstalledVersion', 'v0.59.0'), ('PkgIdentifier', {'PURL': shared.PURL})]:
+                             ('InstalledVersion', 'v0.58.0'), ('PkgIdentifier', {'PURL': shared.PURL})]:
             changed = dict(finding, **{field: value})
             with self.subTest(field=field): self.assertFalse(additional.matches(shared.TARGET, changed, proof))
+
+    def test_absent_patched_crypto_record_cannot_filter_an_invented_record(self):
+        data = data_fixture(); raw = json.loads(data['source']['raw'])
+        crypto = next(v for v in raw['Results'][0]['Vulnerabilities'] if v['VulnerabilityID'] == 'GO-2026-5932')
+        raw['Results'][0]['Vulnerabilities'].remove(crypto)
+        data['source']['raw'] = json.dumps(raw); data['baseGuard'] = shared.source_check(data['source'])
+        proof = additional.qualify(data)
+        self.assertFalse(additional.matches(shared.TARGET, crypto, proof))
+
+    def test_missing_daemon_control_still_rejected(self):
+        data = data_fixture(); raw = json.loads(data['source']['raw'])
+        raw['Results'][0]['Vulnerabilities'] = [v for v in raw['Results'][0]['Vulnerabilities'] if v['VulnerabilityID'] != 'CVE-2026-33997']
+        data['source']['raw'] = json.dumps(raw); data['baseGuard'] = shared.source_check(data['source'])
+        with self.assertRaises(ValueError): additional.qualify(data)
 
     def test_existing_builder_policy_recomputes_proof_and_keeps_unknowns(self):
         data = data_fixture(); proof = additional.qualify(data); repo = 'PastureStack/node-agent'
@@ -107,8 +121,8 @@ class AdditionalScopes(unittest.TestCase):
             name: 'github.com/containerd/containerd/v2/cmd/' + name for name in (
                 'containerd', 'ctr', 'containerd-shim-runc-v2')}}
         node['containerGraphs']['runc'] = 'github.com/opencontainers/runc'
-        headers = {'repository': repo, 'package': 'linux-libc-dev', 'version': '7.0.0-43.43',
-                   'purl': 'pkg:deb/ubuntu/linux-libc-dev@7.0.0-43.43?arch=amd64&distro=ubuntu-26.04', 'ids': []}
+        headers = {'repository': repo, 'package': 'linux-libc-dev', 'version': '7.0.0-44.44',
+                   'purl': 'pkg:deb/ubuntu/linux-libc-dev@7.0.0-44.44?arch=amd64&distro=ubuntu-26.04', 'ids': []}
         run = lambda: policy.builder_violations(report, {'repository': repo, 'unfixed': []}, repo, {}, headers, node_proof=node)
         original = copy.deepcopy(report); self.assertEqual(run(), []); self.assertEqual(report, original)
         unknown = copy.deepcopy(result['Vulnerabilities'][0]); unknown['VulnerabilityID'] = 'CVE-UNKNOWN'

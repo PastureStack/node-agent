@@ -64,12 +64,12 @@ def merge_tracked_header_unfixed(ledger, tracking, header_ledger, dockerfile):
 
     repository = "PastureStack/node-agent"
     expected_source = {
-        "package": "linux-libc-dev", "version": "7.0.0-43.43",
-        "purl": "pkg:deb/ubuntu/linux-libc-dev@7.0.0-43.43?arch=amd64&distro=ubuntu-26.04",
-        "debSha256": "3a3adc14e3332fc017b1d0e4e39655298a2a977d51db6e80de533ac60137b07f",
-        "debUrl": "https://snapshot.ubuntu.com/ubuntu/20261107T200000Z/pool/main/l/linux/linux-libc-dev_7.0.0-43.43_amd64.deb",
-        "signedIndexSha256": "9c1b9c550cee550b22e5ca08aab25531ac65b573cb65696d78a7d0ac08d03f1d",
-        "inReleaseSha256": "fa034f18b9f668279d313f357b8075dbcf747490ec4d4ad370b472cc84a2c79e",
+        "package": "linux-libc-dev", "version": "7.0.0-44.44",
+        "purl": "pkg:deb/ubuntu/linux-libc-dev@7.0.0-44.44?arch=amd64&distro=ubuntu-26.04",
+        "debSha256": "b1bd69037483894be260e934503e8c99debebb6d622e3d5010e79fea4108ee43",
+        "debUrl": "https://security.ubuntu.com/ubuntu/pool/main/l/linux/linux-libc-dev_7.0.0-44.44_amd64.deb",
+        "signedIndexSha256": "becb62a1d58e90e127329266241c46db327966dbc181354248135047dda13205",
+        "inReleaseSha256": "607cd429e1511d31e082d60f107632d4f7774a7d006aff4ce1cadb32c911a84f",
     }
     require(set(tracking) == {"schemaVersion", "repository", "classification", "status", "packageSource",
                               "officialEvidence", "checkedAt", "nextReview", "scanEvidence", "severity",
@@ -83,7 +83,7 @@ def merge_tracked_header_unfixed(ledger, tracking, header_ledger, dockerfile):
             and tracking.get("severity") == "MEDIUM"
             and tracking.get("fixedVersion") == "", "unqualified tracked header status")
     require(tracking.get("packageSource") == expected_source, "tracked header official source changed")
-    require(tracking.get("officialEvidence") == "https://archive.ubuntu.com/ubuntu/dists/resolute-updates/InRelease",
+    require(tracking.get("officialEvidence") == "https://security.ubuntu.com/ubuntu/dists/resolute-security/InRelease",
             "tracked header official evidence changed")
     require(isinstance(tracking.get("checkedAt"), str) and isinstance(tracking.get("nextReview"), str),
             "missing tracked header review dates")
@@ -164,18 +164,18 @@ def builder_violations(report, ledger, repository, header_boundary, header_ledge
                     for p in graphs[name].splitlines()) for name, root in roots.items()):
             raise ValueError("missing exact container-tool package graphs")
     has_headers = any(f.get("PkgName") == "linux-libc-dev" for r in results for f in (r.get("Vulnerabilities") or []))
-    if has_headers and header_boundary != {"package": "linux-libc-dev", "version": "7.0.0-43.43",
+    if has_headers and header_boundary != {"package": "linux-libc-dev", "version": "7.0.0-44.44",
                                            "kernel_images": False, "kernel_modules": False}:
         raise ValueError("missing exact installed-header boundary proof")
     if header_ledger.get("repository") != repository:
         raise ValueError("header review repository mismatch")
     if (header_ledger.get("package") != "linux-libc-dev"
-            or header_ledger.get("version") != "7.0.0-43.43"
-            or header_ledger.get("purl") != "pkg:deb/ubuntu/linux-libc-dev@7.0.0-43.43?arch=amd64&distro=ubuntu-26.04"):
+            or header_ledger.get("version") != "7.0.0-44.44"
+            or header_ledger.get("purl") != "pkg:deb/ubuntu/linux-libc-dev@7.0.0-44.44?arch=amd64&distro=ubuntu-26.04"):
         raise ValueError("changed header review boundary")
     header_keys = {(identifier, header_ledger["package"], header_ledger["version"], header_ledger["purl"])
                    for identifier in header_ledger.get("ids", [])}
-    expected_purl = "pkg:deb/ubuntu/linux-libc-dev@7.0.0-43.43?arch=amd64&distro=ubuntu-26.04"
+    expected_purl = "pkg:deb/ubuntu/linux-libc-dev@7.0.0-44.44?arch=amd64&distro=ubuntu-26.04"
     openpgp_absent = False
     if package_graphs:
         if repository not in ("PastureStack/kubernetes-authentication-bridge", "PastureStack/ecr-credential-sync"):
@@ -208,7 +208,7 @@ def builder_violations(report, ledger, repository, header_boundary, header_ledge
             if buildx_qualification and buildx_scopes.matches(result.get("Target"), finding, buildx_qualification):
                 continue
             is_header = (key in header_keys and key[1] == "linux-libc-dev"
-                         and key[2] == "7.0.0-43.43" and key[3] == expected_purl)
+                         and key[2] == "7.0.0-44.44" and key[3] == expected_purl)
             unfixed = not str(finding.get("FixedVersion") or "").strip()
             if is_header and unfixed:
                 continue
@@ -242,8 +242,8 @@ def builder_violations(report, ledger, repository, header_boundary, header_ledge
                         and re.fullmatch(r"[0-9a-f]{64}", daemon.get("binarySha256", ""))
                         and daemon.get("binarySha256") == daemon.get("buildManifestSha256")
                         and daemon.get("compiler") == "go1.27.4"
-                        and daemon.get("sourceCommit") == "70efc0e31da3a115fc87574d1b786fa2b867c346"
-                        and daemon.get("sourceArchiveSha256") == "0a58b26c1d14415c24c96b26423d53490d9e869aa26649fd820df8f74aaa6691"
+                        and daemon.get("sourceCommit") == "54cd494d0b39abfc7a958fcc876f706271f8b909"
+                        and daemon.get("sourceArchiveSha256") == "5ff26d7e4dc45d883426b2729d105f6ac0f817853257d967b491806551da3e92"
                         and re.fullmatch(r"[0-9a-f]{64}", daemon.get("sourcePackageGraphSha256", ""))
                         and daemon.get("cryptoSymbols", 0) > 0
                         and daemon.get("openpgpSymbols") == 0):

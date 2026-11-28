@@ -5,14 +5,15 @@ go 1.26.0
 toolchain go1.27.4
 
 require (
-	github.com/gorilla/websocket v1.5.3
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/rancher/go-rancher v0.0.0
 	github.com/sirupsen/logrus v1.10.2
 )
 
 require (
 	github.com/pkg/errors v0.9.1 // indirect
-	golang.org/x/sys v0.47.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 )
 
 replace github.com/rancher/go-rancher => ../go-rancher

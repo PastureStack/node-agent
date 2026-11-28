@@ -1,6 +1,6 @@
 # PastureStack Node Agent
 
-Node Agent **`v0.13.38`** requires Host API **`0.38.11`** on Linux. The [release pipeline](https://github.com/PastureStack/node-agent/actions/workflows/security-release-gate.yml) builds the Linux and Windows packages and OCI image with Go 1.27.4. The native binaries use OpenTelemetry Go 1.47.0, which fixes CVE-2026-128085.
+Node Agent **`v0.13.39`** requires Host API **`0.38.11`** on Linux. The [release pipeline](https://github.com/PastureStack/node-agent/actions/workflows/security-release-gate.yml) builds the Linux and Windows packages and OCI image with Go 1.27.4. The native binaries use OpenTelemetry Go 1.47.0, which fixes CVE-2026-128085.
 
 The runtime integrates shared Ubuntu 26.04 security backports for already-installed packages while preserving the selected coreutils provider.
 
@@ -28,12 +28,12 @@ From a Docker-capable Linux host:
 make test
 make build
 make package
-make package-image IMAGE_NAME=pasturestack/node-agent TAG=v0.13.38
+make package-image IMAGE_NAME=pasturestack/node-agent TAG=v0.13.39
 ```
 
 Packaging is local only and does not push an image. See [COMPATIBILITY.md](COMPATIBILITY.md), [SECURITY.md](SECURITY.md), and [ORIGIN.md](ORIGIN.md).
 
-The recipe packages version `0.13.38`. Verify the [published assets](https://github.com/PastureStack/node-agent/releases/tag/v0.13.38)
+The recipe packages version `0.13.39`. Verify the [published assets](https://github.com/PastureStack/node-agent/releases/tag/v0.13.39)
 using their SHA-256 checksums. Published tags and assets
 remain immutable; later documentation commits do not change their producer identity.
 The outer bootstrap image version and the Go package version are separate identities.
@@ -44,7 +44,7 @@ client 0.5, gopsutil v4.26, mapstructure v2.5, netlink v1.3, and netns v0.0.5.
 The retired AWS SDK v1, Aliyungo, root Docker module, GOPATH/Godeps, and Trash
 dependency paths are not part of the build.
 
-`VERSION_OVERRIDE=v0.13.38 make package` produces the Linux asset `node-agent-0.13.38.tar.gz`. The archive carries the legacy SHA-1 and current SHA-256 manifests required by the authenticated configcontent installer. The producer release must pass this repository's normal publication and byte verification before Server can embed that archive and distribute it through the existing configuration channel. Component publication and matching Server acceptance are separate evidence boundaries.
+`VERSION_OVERRIDE=v0.13.39 make package` produces the Linux asset `node-agent-0.13.39.tar.gz`. The archive carries the legacy SHA-1 and current SHA-256 manifests required by the authenticated configcontent installer. The producer release must pass this repository's normal publication and byte verification before Server can embed that archive and distribute it through the existing configuration channel. Component publication and matching Server acceptance are separate evidence boundaries.
 
 Upgrade existing Linux hosts through that established configcontent/pyagent
 sequence, installing the compatible Host API package before Node. Keep the
@@ -52,7 +52,7 @@ existing platform-home data volume and Host ID; do not register a replacement
 host or create a replacement state volume. Read the installed Node version with
 `${PASTURESTACK_HOME:-${CATTLE_HOME:-/var/lib/pasturestack}}/node-agent/node-agent --version`;
 after installing this Linux version, the expected result is
-`node-agent version v0.13.38`.
+`node-agent version v0.13.39`.
 
 On Linux, Node supervises the separately maintained `host-api` producer at `${PASTURESTACK_HOME:-${CATTLE_HOME:-/var/lib/pasturestack}}/bin/host-api`. Host API `0.38.11` must be installed before the Node package by the existing `pyagent` package sequence. Node verifies its exact version, forwards the current agent/host identity only through process environment, restarts an exited child, and binds its lifetime to Node. Missing or incompatible producers never fall back to the embedded legacy Host API. Stream authorization, target binding, and private durable terminal evidence remain owned by the Host API producer.
 
@@ -112,7 +112,7 @@ fix, changed severity/identity or unregistered finding still blocks release.
 
 The Dapper scan retains all severities and requires nonempty package analysis for the expected Go binaries. Any available fixed version fails, including Low, Medium and Unknown findings. Other Low/Medium findings require an exact package/version/PURL entry backed by the official vendor tracker. The pinned userspace kernel-header exception additionally requires the reviewed CVE set, actual header payload paths, and absence of kernel images/modules; it never permits an available fix. Unknown module findings require the separately verified exact source package graph, not a generic severity exemption.
 
-The disposable builder uses official Docker 29.9.3 CLI/daemon bytes, with its
+The disposable builder uses official Docker 29.10.1 CLI/daemon bytes, with its
 supported Go 1.26.10 compiler, rather than Ubuntu's outdated embedded Go tools.
 Containerd stays on the 2.2 compatibility branch at 2.2.10 and runc stays on 1.4
 at 1.4.3; both are rebuilt from SHA-pinned released sources using Go 1.27.4 and
@@ -134,7 +134,7 @@ official fixed-version findings remain blocking. The exact official daemon's
 `golang.org/x/crypto/openpgp` absence is separately checked against its SHA and
 nonempty crypto symbol control; it does not exempt the distribution finding.
 The retained 2,080-package daemon source graph is from official commit
-`70efc0e31da3a115fc87574d1b786fa2b867c346`, Linux/amd64, CGO=1 and official tags
+`54cd494d0b39abfc7a958fcc876f706271f8b909`, Linux/amd64, CGO=1 and official tags
 `netgo,osusergo,static_build,nri_no_wasm,journald`, resolved offline from the
 official vendor tree using Go 1.27.0 for this static source review. That analysis compiler is not the official
 binary's Go 1.26.10 compiler. The graph includes ProtonMail's distinct OpenPGP
