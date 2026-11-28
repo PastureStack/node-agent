@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
@@ -18,6 +19,8 @@ import (
 	"time"
 
 	"github.com/PastureStack/websocket-proxy/common"
+	"github.com/PastureStack/websocket-proxy/delegation"
+	"github.com/PastureStack/websocket-proxy/internal/logsafe"
 	"github.com/gorilla/mux"
 	"github.com/gorilla/websocket"
 	log "github.com/sirupsen/logrus"
@@ -79,18 +82,21 @@ type persistentSession struct {
 	secretHash [sha256.Size]byte
 	backend    backendProxy
 
-	mu             sync.Mutex
-	status         string
-	controller     string
-	createdAt      time.Time
-	lastActivity   time.Time
-	endedAt        time.Time
-	closeOnce      sync.Once
-	nextSequence   uint64
-	replayBytes    int
-	maxReplayBytes int
-	replay         []workspaceReplayEntry
-	clients        map[string]*workspaceClient
+	mu                sync.Mutex
+	status            string
+	controller        string
+	createdAt         time.Time
+	lastActivity      time.Time
+	endedAt           time.Time
+	closeOnce         sync.Once
+	nextSequence      uint64
+	replayBytes       int
+	maxReplayBytes    int
+	replay            []workspaceReplayEntry
+	clients           map[string]*workspaceClient
+	delegationCheck   func() bool
+	delegationStop    context.CancelFunc
+	delegationRevoked bool
 }
 
 type workspaceClient struct {
@@ -236,22 +242,53 @@ func (h *PersistentSessionHandler) createSession(rw http.ResponseWriter, req *ht
 	authRequest.Header.Set("Authorization", "Bearer "+input.Token)
 	authURL := *req.URL
 	authURL.RawQuery = ""
+	actualTarget, _ := url.Parse(targetURL)
+	authURL.Path = actualTarget.Path
 	authRequest.URL = &authURL
-	_, hostKey, err := h.frontend.auth(authRequest)
+	token, hostKey, err := h.frontend.auth(authRequest)
 	if err != nil {
+		if errors.Is(err, errDelegationExpired) {
+			status, code := reportExpiredDenial(h.frontend.failures, h.frontend.backend, err)
+			rw.Header().Set(streamErrorCodeHeader, code)
+			rw.Header().Set("X-Api-Error-Code", code)
+			rw.Header().Set("Cache-Control", "no-store")
+			writeWorkspaceJSONError(rw, status, code, code)
+			return
+		}
+		if errors.Is(err, errDelegationRouteDenied) {
+			status, code := reportRouteDenial(h.frontend.failures, h.frontend.backend, err)
+			rw.Header().Set(streamErrorCodeHeader, code)
+			rw.Header().Set("X-Api-Error-Code", code)
+			writeWorkspaceJSONError(rw, status, code, code)
+			return
+		}
+		if errors.Is(err, errBackendAuditCapability) {
+			code := reportCapabilityError(h.frontend.failures, h.frontend.backend, err)
+			rw.Header().Set(streamErrorCodeHeader, code)
+			writeWorkspaceJSONError(rw, http.StatusServiceUnavailable, code, code)
+			return
+		}
 		writeWorkspaceJSONError(rw, http.StatusUnauthorized, "authentication_failed", "Workspace session authentication failed")
 		return
 	}
 
-	session, created, err := h.manager.create(sessionID, input.Kind, secretHash, hostKey, targetURL)
+	var bind func(*persistentSession)
+	if grant, parseErr := streamGrant(token); parseErr == nil && grant != nil {
+		bind = func(session *persistentSession) { session.bindDelegation(h.frontend.delegations, input.Token, grant) }
+	}
+	session, created, err := h.manager.createWithAuthorization(sessionID, input.Kind, secretHash, hostKey, targetURL, bind)
 	if err != nil {
 		switch err {
+		case errBackendAuditCapability:
+			code := reportBackendFailure(h.frontend.failures, h.frontend.backend, token.Raw, hostKey)
+			rw.Header().Set(streamErrorCodeHeader, code)
+			writeWorkspaceJSONError(rw, http.StatusServiceUnavailable, code, code)
 		case errWorkspaceSessionConflict:
 			writeWorkspaceJSONError(rw, http.StatusConflict, "session_conflict", "Console session identifier is already in use")
 		case errWorkspaceSessionLimit:
 			writeWorkspaceJSONError(rw, http.StatusTooManyRequests, "session_limit", "Console session limit reached")
 		default:
-			log.WithField("error", err).Error("Failed to create persistent workspace session.")
+			log.WithField("error", logsafe.Value(err)).Error("Failed to create persistent workspace session.")
 			writeWorkspaceJSONError(rw, http.StatusBadGateway, "upstream_unavailable", "Unable to start the console session")
 		}
 		return
@@ -343,6 +380,10 @@ func (m *persistentSessionManager) get(id string) *persistentSession {
 }
 
 func (m *persistentSessionManager) create(id, kind string, secretHash [sha256.Size]byte, hostKey, targetURL string) (*persistentSession, bool, error) {
+	return m.createWithAuthorization(id, kind, secretHash, hostKey, targetURL, nil)
+}
+
+func (m *persistentSessionManager) createWithAuthorization(id, kind string, secretHash [sha256.Size]byte, hostKey, targetURL string, bind func(*persistentSession)) (*persistentSession, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -356,7 +397,7 @@ func (m *persistentSessionManager) create(id, kind string, secretHash [sha256.Si
 		return nil, false, errWorkspaceSessionLimit
 	}
 
-	msgKey, responseChannel, err := m.backend.initializeClient(hostKey)
+	msgKey, responseChannel, err := initializeForURL(m.backend, hostKey, targetURL)
 	if err != nil {
 		return nil, false, err
 	}
@@ -375,6 +416,9 @@ func (m *persistentSessionManager) create(id, kind string, secretHash [sha256.Si
 		maxReplayBytes: m.maxReplayBytes,
 		replay:         make([]workspaceReplayEntry, 0),
 		clients:        make(map[string]*workspaceClient),
+	}
+	if bind != nil {
+		bind(session)
 	}
 	m.sessions[id] = session
 
@@ -446,7 +490,48 @@ func (m *persistentSessionManager) cleanup(now time.Time) {
 }
 
 func (s *persistentSession) matchesSecretHash(candidate [sha256.Size]byte) bool {
-	return subtle.ConstantTimeCompare(candidate[:], s.secretHash[:]) == 1
+	if subtle.ConstantTimeCompare(candidate[:], s.secretHash[:]) != 1 {
+		return false
+	}
+	s.mu.Lock()
+	check, revoked := s.delegationCheck, s.delegationRevoked
+	s.mu.Unlock()
+	if revoked {
+		return false
+	}
+	if check != nil && !check() {
+		s.revokeDelegation()
+		return false
+	}
+	return true
+}
+
+func (s *persistentSession) bindDelegation(verifier *delegation.Verifier, raw string, grant *delegation.Grant) {
+	s.mu.Lock()
+	s.delegationCheck = func() bool { return verifier.Check(context.Background(), raw, grant) == nil }
+	s.mu.Unlock()
+	stop := verifier.Watch(context.Background(), raw, grant, s.revokeDelegation)
+	s.mu.Lock()
+	s.delegationStop = stop
+	ended := s.status == "ended" || s.status == "error" || s.delegationRevoked
+	s.mu.Unlock()
+	if ended {
+		stop()
+	}
+}
+
+func (s *persistentSession) revokeDelegation() {
+	s.mu.Lock()
+	s.delegationRevoked = true
+	s.replay = nil
+	s.replayBytes = 0
+	stop := s.delegationStop
+	s.mu.Unlock()
+	if stop != nil {
+		stop()
+	}
+	s.terminate("authorization-revoked")
+	s.closeClients()
 }
 
 func (s *persistentSession) expired(now time.Time, activeRetention, endedRetention time.Duration) (bool, bool) {
@@ -468,6 +553,17 @@ func (s *persistentSession) pump(responseChannel <-chan common.Message) {
 		case common.Body:
 			s.appendOutput(message.Body)
 		case common.Close:
+			if message.Body == "AuditUnavailable:503" {
+				s.mu.Lock()
+				clients := make([]*workspaceClient, 0, len(s.clients))
+				for _, client := range s.clients {
+					clients = append(clients, client)
+				}
+				s.mu.Unlock()
+				for _, client := range clients {
+					closeForBackendOutcome(client.ws, message.Body)
+				}
+			}
 			return
 		}
 	}
@@ -476,7 +572,7 @@ func (s *persistentSession) pump(responseChannel <-chan common.Message) {
 func (s *persistentSession) appendOutput(data string) {
 	now := time.Now().UTC()
 	s.mu.Lock()
-	if s.status == "ended" || s.status == "error" || s.status == "closing" {
+	if s.status == "ended" || s.status == "error" || s.status == "closing" || s.delegationRevoked {
 		s.mu.Unlock()
 		return
 	}
@@ -506,6 +602,11 @@ func (s *persistentSession) appendOutput(data string) {
 
 func (s *persistentSession) addClient(client *workspaceClient) {
 	s.mu.Lock()
+	if s.delegationRevoked {
+		s.mu.Unlock()
+		client.close()
+		return
+	}
 	if previous := s.clients[client.clientID]; previous != nil {
 		delete(s.clients, client.clientID)
 		previous.close()
@@ -636,7 +737,7 @@ func (s *persistentSession) terminate(reason string) {
 		s.mu.Unlock()
 
 		if err := s.backend.closeConnection(s.hostKey, s.msgKey); err != nil {
-			log.WithFields(log.Fields{"error": err, "reason": reason}).Warn("Failed to close persistent workspace backend.")
+			log.WithFields(log.Fields{"error": logsafe.Value(err), "reason": logsafe.Value(reason)}).Warn("Failed to close persistent workspace backend.")
 			s.markEnded()
 		}
 	})
@@ -658,7 +759,11 @@ func (s *persistentSession) markEnded() {
 		ControllerID: "",
 		LastActivity: s.lastActivity.Format(time.RFC3339Nano),
 	})
+	stop := s.delegationStop
 	s.mu.Unlock()
+	if stop != nil {
+		stop()
+	}
 }
 
 func (s *persistentSession) closeClients() {
