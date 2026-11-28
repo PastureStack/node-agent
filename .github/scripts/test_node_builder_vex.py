@@ -16,7 +16,7 @@ class MetadataVex(unittest.TestCase):
         self.headers={"repository":REPO,"package":"linux-libc-dev","version":"7.0.0-44.44","purl":"pkg:deb/ubuntu/linux-libc-dev@7.0.0-44.44?arch=amd64&distro=ubuntu-26.04","ids":[]}
         graphs={name:'github.com/containerd/containerd/v2/cmd/'+name for name in ('containerd','ctr','containerd-shim-runc-v2')}
         graphs['runc']='github.com/opencontainers/runc'
-        self.proof={"dockerdOpenpgp":{"binarySha256":"4e770837d688825898693db234f1723759b33650013af813eda20c21252ac7ad","sourceCommit":"70efc0e31da3a115fc87574d1b786fa2b867c346","sourceArchiveSha256":"0a58b26c1d14415c24c96b26423d53490d9e869aa26649fd820df8f74aaa6691","cryptoSymbols":779,"openpgpSymbols":0},"containerGraphs":graphs,
+        self.proof={"dockerdOpenpgp":{"binarySha256":"4e770837d688825898693db234f1723759b33650013af813eda20c21252ac7ad","sourceCommit":"54cd494d0b39abfc7a958fcc876f706271f8b909","sourceArchiveSha256":"5ff26d7e4dc45d883426b2729d105f6ac0f817853257d967b491806551da3e92","cryptoSymbols":779,"openpgpSymbols":0},"containerGraphs":graphs,
             "pip":{"verifiedWheelSha256":"2aef7c341eef310645ab56455f5789de2819463b25fa70151954e1d208d2db36","pip":"26.2.2+pasturestack.2","urllib3":"2.8.0","vendorFilesByteCompared":299}}
         self.proof['dockerdOpenpgp']['buildManifestSha256']=self.proof['dockerdOpenpgp']['binarySha256']
         self.proof['dockerdOpenpgp']['compiler']='go1.27.4'

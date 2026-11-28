@@ -242,8 +242,8 @@ def builder_violations(report, ledger, repository, header_boundary, header_ledge
                         and re.fullmatch(r"[0-9a-f]{64}", daemon.get("binarySha256", ""))
                         and daemon.get("binarySha256") == daemon.get("buildManifestSha256")
                         and daemon.get("compiler") == "go1.27.4"
-                        and daemon.get("sourceCommit") == "70efc0e31da3a115fc87574d1b786fa2b867c346"
-                        and daemon.get("sourceArchiveSha256") == "0a58b26c1d14415c24c96b26423d53490d9e869aa26649fd820df8f74aaa6691"
+                        and daemon.get("sourceCommit") == "54cd494d0b39abfc7a958fcc876f706271f8b909"
+                        and daemon.get("sourceArchiveSha256") == "5ff26d7e4dc45d883426b2729d105f6ac0f817853257d967b491806551da3e92"
                         and re.fullmatch(r"[0-9a-f]{64}", daemon.get("sourcePackageGraphSha256", ""))
                         and daemon.get("cryptoSymbols", 0) > 0
                         and daemon.get("openpgpSymbols") == 0):

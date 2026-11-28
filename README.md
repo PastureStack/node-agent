@@ -112,7 +112,7 @@ fix, changed severity/identity or unregistered finding still blocks release.
 
 The Dapper scan retains all severities and requires nonempty package analysis for the expected Go binaries. Any available fixed version fails, including Low, Medium and Unknown findings. Other Low/Medium findings require an exact package/version/PURL entry backed by the official vendor tracker. The pinned userspace kernel-header exception additionally requires the reviewed CVE set, actual header payload paths, and absence of kernel images/modules; it never permits an available fix. Unknown module findings require the separately verified exact source package graph, not a generic severity exemption.
 
-The disposable builder uses official Docker 29.9.3 CLI/daemon bytes, with its
+The disposable builder uses official Docker 29.10.1 CLI/daemon bytes, with its
 supported Go 1.26.10 compiler, rather than Ubuntu's outdated embedded Go tools.
 Containerd stays on the 2.2 compatibility branch at 2.2.10 and runc stays on 1.4
 at 1.4.3; both are rebuilt from SHA-pinned released sources using Go 1.27.4 and
@@ -134,7 +134,7 @@ official fixed-version findings remain blocking. The exact official daemon's
 `golang.org/x/crypto/openpgp` absence is separately checked against its SHA and
 nonempty crypto symbol control; it does not exempt the distribution finding.
 The retained 2,080-package daemon source graph is from official commit
-`70efc0e31da3a115fc87574d1b786fa2b867c346`, Linux/amd64, CGO=1 and official tags
+`54cd494d0b39abfc7a958fcc876f706271f8b909`, Linux/amd64, CGO=1 and official tags
 `netgo,osusergo,static_build,nri_no_wasm,journald`, resolved offline from the
 official vendor tree using Go 1.27.0 for this static source review. That analysis compiler is not the official
 binary's Go 1.26.10 compiler. The graph includes ProtonMail's distinct OpenPGP

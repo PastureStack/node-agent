@@ -1,10 +1,10 @@
 {
-  "sourceCommit": "70efc0e31da3a115fc87574d1b786fa2b867c346",
-  "sourceArchiveSha256": "0a58b26c1d14415c24c96b26423d53490d9e869aa26649fd820df8f74aaa6691",
+  "sourceCommit": "54cd494d0b39abfc7a958fcc876f706271f8b909",
+  "sourceArchiveSha256": "5ff26d7e4dc45d883426b2729d105f6ac0f817853257d967b491806551da3e92",
   "packageGraphSha256": "9548a1b9b79f6dff64fe28ae4f0aac338af14bf84b71c3d1dbf9d1b47b11833f",
   "packageCount": 2080,
   "repository": "https://github.com/moby/moby",
-  "upstreamRelease": "docker-v29.9.3",
+  "upstreamRelease": "docker-v29.10.1",
   "sourceReviewCompiler": "go1.27.0 windows/amd64",
   "target": "linux/amd64",
   "cgo": 1,
