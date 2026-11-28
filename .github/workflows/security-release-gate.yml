@@ -106,6 +106,10 @@ jobs:
           printf '%s  %s\n' a9bd3018172a3a988b2202fdb330c47d6744d647403669e1ca74bc5cbbe27e68 "$producer" | sha256sum --check -
           sudo chown root:root "$producer"
           chmod 0755 "$producer"
+          required=$(bin/node-agent --host-api-producer-version)
+          actual=$("$producer" --version)
+          test "$required" = "$actual"
+          printf '%s\n' "$required" > evidence/host-api-producer-version.txt
           docker run --rm --entrypoint go -v "$PWD:/work" -w /work \
             -v "$RUNNER_TEMP/host-api-contract:/producer:ro" \
             -e PASTURESTACK_TEST_HOST_API_BINARY=/producer/7283936664b1e1783547a8c80117e8db/bin/host-api \
