@@ -20,7 +20,7 @@ jobs:
     env:
       DAPPER_IMAGE: pasturestack/node-agent-dapper:${{ github.sha }}
       RUNTIME_IMAGE: pasturestack/node-agent:v0.13.39
-      TRIVY_IMAGE: aquasec/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969
+      TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
       VERSION_OVERRIDE: v0.13.39
     steps:
       - name: Check out candidate
@@ -205,7 +205,7 @@ jobs:
               and ((.impact_statement | length) > 0)
             )
           ' security/dapper.openvex.json >/dev/null
-          grep -F $'linux-libc-dev:amd64\t7.0.0-43.43' evidence/dapper-dpkg.tsv >/dev/null
+          grep -F $'linux-libc-dev:amd64\t7.0.0-44.44' evidence/dapper-dpkg.tsv >/dev/null
           if grep -Eq '^linux-(image|modules)([-:]|[[:space:]])' evidence/dapper-dpkg.tsv; then
             printf 'Unexpected Linux kernel runtime package in Dapper image\n' >&2
             exit 1
