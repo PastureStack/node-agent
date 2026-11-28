@@ -94,6 +94,20 @@ class AdditionalScopes(unittest.TestCase):
             changed = dict(finding, **{field: value})
             with self.subTest(field=field): self.assertFalse(additional.matches(shared.TARGET, changed, proof))
 
+    def test_absent_patched_crypto_record_cannot_filter_an_invented_record(self):
+        data = data_fixture(); raw = json.loads(data['source']['raw'])
+        crypto = next(v for v in raw['Results'][0]['Vulnerabilities'] if v['VulnerabilityID'] == 'GO-2026-5932')
+        raw['Results'][0]['Vulnerabilities'].remove(crypto)
+        data['source']['raw'] = json.dumps(raw); data['baseGuard'] = shared.source_check(data['source'])
+        proof = additional.qualify(data)
+        self.assertFalse(additional.matches(shared.TARGET, crypto, proof))
+
+    def test_missing_daemon_control_still_rejected(self):
+        data = data_fixture(); raw = json.loads(data['source']['raw'])
+        raw['Results'][0]['Vulnerabilities'] = [v for v in raw['Results'][0]['Vulnerabilities'] if v['VulnerabilityID'] != 'CVE-2026-33997']
+        data['source']['raw'] = json.dumps(raw); data['baseGuard'] = shared.source_check(data['source'])
+        with self.assertRaises(ValueError): additional.qualify(data)
+
     def test_existing_builder_policy_recomputes_proof_and_keeps_unknowns(self):
         data = data_fixture(); proof = additional.qualify(data); repo = 'PastureStack/node-agent'
         raw = json.loads(data['source']['raw']); result = copy.deepcopy(raw['Results'][0])

@@ -70,7 +70,11 @@ def qualify(data):
                   finding.get('PkgIdentifier', {}).get('PURL'))
         shared.require(actual == SCOPES[identifier], 'Additional finding package identity changed')
         findings.append({'id': identifier, 'findingSha256': record_sha(finding)})
-    shared.require({f['id'] for f in findings} == set(SCOPES), 'Original additional finding controls missing')
+    # The two legacy daemon module records remain controls. The patched crypto
+    # module can legitimately have no scanner record; never invent a finding or
+    # allow an absent record to authorize filtering a later/different record.
+    required = {'CVE-2026-33997', 'CVE-2026-41568'}
+    shared.require(required <= {f['id'] for f in findings}, 'Original daemon finding controls missing')
     return {'schemaVersion': 1, 'status': 'BUILDX_ADDITIONAL_SOURCE_SCOPES_QUALIFIED',
             'target': shared.TARGET, 'binarySha256': base['binarySha256'], 'sourceGuard': base,
             'canonicalOsvSha256': dict(INPUT_SHAS), 'officialPluginFixSha256': PATCH_SHA,
