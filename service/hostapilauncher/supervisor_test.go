@@ -3,18 +3,19 @@ package hostapilauncher
 import (
 	"context"
 	"errors"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
 )
 
 func TestProducerVersionIsExactAndBounded(t *testing.T) {
-	for _, version := range []string{"0.38.11", "0.38.11\n"} {
+	for _, version := range []string{"0.38.12", "0.38.12\n"} {
 		if !validVersion(version) {
 			t.Fatal("current producer rejected")
 		}
 	}
-	for _, version := range []string{"0.38.4", "0.38.5", "0.38.6", "0.38.7", "0.38.8", "0.38.9", "0.38.10", "0.39.0", "0.038.11", "v0.38.11", "0.38.11-dirty", "0.38.11\r\n", "0.38.11\nextra", "0.38.11\n0.38.10", ""} {
+	for _, version := range []string{"0.38.4", "0.38.5", "0.38.6", "0.38.7", "0.38.8", "0.38.9", "0.38.10", "0.38.11", "0.39.0", "0.038.12", "v0.38.12", "0.38.12-dirty", "0.38.12\r\n", "0.38.12\nextra", "0.38.12\n0.38.11", ""} {
 		if validVersion(version) {
 			t.Fatal("incompatible producer accepted")
 		}
@@ -22,6 +23,19 @@ func TestProducerVersionIsExactAndBounded(t *testing.T) {
 	output := &boundedOutput{}
 	if _, err := output.Write(make([]byte, 129)); err == nil || !output.overflow {
 		t.Fatal("version output was unbounded")
+	}
+}
+
+// The release gate sets this to the SHA-256-verified, published Host API
+// executable. This exercises the real cross-repository contract rather than a
+// mock that can accidentally repeat the consumer's stale version string.
+func TestPublishedHostAPIProducer(t *testing.T) {
+	binary := os.Getenv("PASTURESTACK_TEST_HOST_API_BINARY")
+	if binary == "" {
+		t.Skip("published producer is exercised by the Linux release gate")
+	}
+	if err := validateProducer(context.Background(), binary, os.Environ()); err != nil {
+		t.Fatalf("published Host API is incompatible with Node Agent: %v", err)
 	}
 }
 
