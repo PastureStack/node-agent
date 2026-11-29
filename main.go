@@ -8,6 +8,7 @@ import (
 	"github.com/PastureStack/node-agent/cloudprovider"
 	"github.com/PastureStack/node-agent/events"
 	"github.com/PastureStack/node-agent/register"
+	"github.com/PastureStack/node-agent/service/hostapilauncher"
 	"github.com/PastureStack/node-agent/utilities/config"
 	"github.com/rancher/log"
 	logserver "github.com/rancher/log/server"
@@ -23,6 +24,7 @@ var (
 func main() {
 	logserver.StartServerWithDefaults()
 	version := flag.Bool("version", false, "node-agent version")
+	hostAPIVersion := flag.Bool("host-api-producer-version", false, "required Host API producer version; exits without connecting")
 	rurl := flag.String("url", "", "registration URL")
 	registerService := flag.String("register-service", "", "register node-agent service")
 	unregisterService := flag.Bool("unregister-service", false, "unregister node-agent service")
@@ -34,6 +36,10 @@ func main() {
 	if *version {
 		fmt.Printf("node-agent version %s\n", VERSION)
 		os.Exit(0)
+	}
+	if *hostAPIVersion {
+		fmt.Println(hostapilauncher.RequiredVersion)
+		return
 	}
 
 	if os.Getenv("PASTURESTACK_DEBUG") != "" || os.Getenv("CATTLE_SCRIPT_DEBUG") != "" || os.Getenv("RANCHER_DEBUG") != "" {

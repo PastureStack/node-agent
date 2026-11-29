@@ -38,10 +38,12 @@ jobs:
           set -euo pipefail
           test -z "$(git status --porcelain)"
           git merge-base --is-ancestor eb6e43caaa32f8263fc33aa6044ff6d19f17e2f8 HEAD
-          grep -Fq 'VERSION_OVERRIDE: v0.13.39' .github/workflows/validate.yml
+          . scripts/version
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fq "VERSION_OVERRIDE: $VERSION" .github/workflows/validate.yml
           grep -Fq 'SHA256SUMS' scripts/package
           grep -Fq 'bash scripts/verify-package "$linux_asset"' .github/workflows/validate.yml
-          grep -Fq 'bash scripts/verify-package dist/artifacts/node-agent-0.13.39.tar.gz' .github/workflows/security-release-gate.yml
+          grep -Fq "bash scripts/verify-package dist/artifacts/node-agent-${VERSION#v}.tar.gz" .github/workflows/security-release-gate.yml
 
       - name: Install the release Go toolchain
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -67,8 +69,9 @@ jobs:
           set -euo pipefail
           export GOFLAGS=-mod=vendor
           mkdir -p "$GITHUB_WORKSPACE/bin"
+          . scripts/version
           CGO_ENABLED=0 go build -trimpath -tags 'netgo osusergo' \
-            -ldflags='-w -s -X main.VERSION=v0.13.39' \
+            -ldflags="-w -s -X main.VERSION=$VERSION" \
             -o "$GITHUB_WORKSPACE/bin/node-agent" ./
 
       - name: Analyze without publishing temporary alerts

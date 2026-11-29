@@ -17,7 +17,10 @@ import (
 	"github.com/rancher/log"
 )
 
-const RequiredVersion = "0.38.11"
+// Keep this exact producer contract in sync with the checksum-pinned package
+// exercised by the release gate. A newer installed producer is not permission
+// to bypass its separately maintained authorization boundary.
+const RequiredVersion = "0.38.12"
 
 type Settings struct {
 	Binary string

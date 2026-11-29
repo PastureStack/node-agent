@@ -1,8 +1,8 @@
 #!/bin/bash
 
-if [ -n "$VERSION_OVERRIDE" ]; then
+if [ -n "${VERSION_OVERRIDE:-}" ]; then
     VERSION="$VERSION_OVERRIDE"
     return 0
 fi
 
-VERSION=v0.13.39
+VERSION=v0.13.40
