@@ -1,6 +1,6 @@
 #!/bin/bash
 
-if [ -n "$VERSION_OVERRIDE" ]; then
+if [ -n "${VERSION_OVERRIDE:-}" ]; then
     VERSION="$VERSION_OVERRIDE"
     return 0
 fi
