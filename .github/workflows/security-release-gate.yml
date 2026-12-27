@@ -127,11 +127,11 @@ jobs:
           cmp /tmp/node-agent.first bin/node-agent
           docker run --rm --entrypoint go -v "$PWD:/work:ro" "$DAPPER_IMAGE" \
             version -m /work/bin/node-agent > evidence/product-go-version.txt
-          grep -F 'go1.27.4' evidence/product-go-version.txt >/dev/null
+          grep -F 'go1.27.5' evidence/product-go-version.txt >/dev/null
           grep -F $'build\tCGO_ENABLED=0' evidence/product-go-version.txt >/dev/null
           docker run --rm --entrypoint go -v "$PWD:/work:ro" "$DAPPER_IMAGE" \
             version -m /work/bin/windows/amd64/node-agent.exe > evidence/windows-product-go-version.txt
-          grep -F 'go1.27.4' evidence/windows-product-go-version.txt >/dev/null
+          grep -F 'go1.27.5' evidence/windows-product-go-version.txt >/dev/null
           grep -F $'build\tGOOS=windows' evidence/windows-product-go-version.txt >/dev/null
           for report in evidence/product-go-version.txt evidence/windows-product-go-version.txt; do
             grep -Fx $'\tbuild\tvcs.revision='"$GITHUB_SHA" "$report" >/dev/null

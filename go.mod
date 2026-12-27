@@ -2,7 +2,7 @@ module github.com/PastureStack/node-agent
 
 go 1.26.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/PastureStack/websocket-proxy v0.0.0-00010101000000-000000000000
@@ -60,7 +60,7 @@ require (
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 )
 
 replace github.com/PastureStack/websocket-proxy => ../websocket-proxy

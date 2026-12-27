@@ -10,12 +10,12 @@ import (
 )
 
 func TestProducerVersionIsExactAndBounded(t *testing.T) {
-	for _, version := range []string{"0.38.12", "0.38.12\n"} {
+	for _, version := range []string{"0.38.13", "0.38.13\n"} {
 		if !validVersion(version) {
 			t.Fatal("current producer rejected")
 		}
 	}
-	for _, version := range []string{"0.38.4", "0.38.5", "0.38.6", "0.38.7", "0.38.8", "0.38.9", "0.38.10", "0.38.11", "0.39.0", "0.038.12", "v0.38.12", "0.38.12-dirty", "0.38.12\r\n", "0.38.12\nextra", "0.38.12\n0.38.11", ""} {
+	for _, version := range []string{"0.38.4", "0.38.5", "0.38.6", "0.38.7", "0.38.8", "0.38.9", "0.38.10", "0.38.11", "0.38.12", "0.39.0", "0.038.13", "v0.38.13", "0.38.13-dirty", "0.38.13\r\n", "0.38.13\nextra", "0.38.13\n0.38.11", ""} {
 		if validVersion(version) {
 			t.Fatal("incompatible producer accepted")
 		}
