@@ -19,7 +19,7 @@ class MetadataVex(unittest.TestCase):
         self.proof={"dockerdOpenpgp":{"binarySha256":"4e770837d688825898693db234f1723759b33650013af813eda20c21252ac7ad","sourceCommit":"54cd494d0b39abfc7a958fcc876f706271f8b909","sourceArchiveSha256":"5ff26d7e4dc45d883426b2729d105f6ac0f817853257d967b491806551da3e92","cryptoSymbols":779,"openpgpSymbols":0},"containerGraphs":graphs,
             "pip":{"verifiedWheelSha256":"2aef7c341eef310645ab56455f5789de2819463b25fa70151954e1d208d2db36","pip":"26.2.2+pasturestack.2","urllib3":"2.8.0","vendorFilesByteCompared":299}}
         self.proof['dockerdOpenpgp']['buildManifestSha256']=self.proof['dockerdOpenpgp']['binarySha256']
-        self.proof['dockerdOpenpgp']['compiler']='go1.27.4'
+        self.proof['dockerdOpenpgp']['compiler']='go1.27.5'
         self.proof['dockerdOpenpgp']['sourcePackageGraphSha256']='9548a1b9b79f6dff64fe28ae4f0aac338af14bf84b71c3d1dbf9d1b47b11833f'
     def check(self):
         return gate.builder_violations(self.report,self.ledger,REPO,{},self.headers,node_proof=self.proof)

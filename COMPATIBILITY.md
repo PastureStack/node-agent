@@ -2,6 +2,15 @@
 
 The node agent preserves established event names, reply payloads, generated client schemas, Docker labels, state fields, registration-script inputs, and storage-driver identifiers consumed by existing deployments.
 
+## Linux package pairing for this source tree
+
+Node Agent 0.13.41 requires Host API 0.38.13. Keep the two packages together
+during upgrade and rollback. Install the matching Host API before starting
+Node. Check the installed binaries and the existing Host ID after each change.
+The Windows ZIP and the host registration image have their own version and
+verification requirements. A local build does not establish availability of
+a published package.
+
 ## Linux Host API producer in 0.13.35
 
 This published release requires exactly Host API `0.38.9`, installed before Node

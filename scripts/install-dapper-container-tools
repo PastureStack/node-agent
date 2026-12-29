@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build-only tools: keep containerd 2.4 and runc 1.4 compatibility branches.
 set -euo pipefail
-test "$(go env GOVERSION)" = go1.27.4
+test "$(go env GOVERSION)" = go1.27.5
 test "$HOST_ARCH" = amd64
 work=$(mktemp -d /tmp/node-container-tools.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT
@@ -68,7 +68,7 @@ tar -xzf "$work/cli.tgz" --strip-components=1 -C "$work/cli"
         -o /usr/bin/docker ./cmd/docker
 )
 for tool in docker dockerd docker-proxy; do
-    test "$(go version "/usr/bin/$tool" | awk '{print $2}')" = go1.27.4
+    test "$(go version "/usr/bin/$tool" | awk '{print $2}')" = go1.27.5
 done
 go version -m /usr/bin/docker | awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.62.0" { found = 1 } END { exit !found }'
 fetch https://codeload.github.com/containerd/containerd/tar.gz/b7a25261e029d68978bbf290df0a62fc819b3c51 \

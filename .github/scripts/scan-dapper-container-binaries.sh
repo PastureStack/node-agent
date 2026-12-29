@@ -40,10 +40,10 @@ assert len(packages)>1000 and 'github.com/moby/moby/v2/cmd/dockerd' in packages
 assert not any(p=='golang.org/x/crypto/openpgp' or p.startswith('golang.org/x/crypto/openpgp/') for p in packages)
 sums=dict((path, value) for value,path in (line.split() for line in Path('evidence/container-tools/binaries.sha256').read_text().splitlines()))
 assert sums['/usr/bin/dockerd']==sha
-assert Path('evidence/container-tools/dockerd-buildinfo.txt').read_text().splitlines()[0].endswith(': go1.27.4')
+assert Path('evidence/container-tools/dockerd-buildinfo.txt').read_text().splitlines()[0].endswith(': go1.27.5')
 assert len(crypto)>0 and not openpgp
 Path('evidence/dockerd-openpgp-proof.json').write_text(json.dumps({
-    'binarySha256':sha,'buildManifestSha256':sums['/usr/bin/dockerd'],'compiler':'go1.27.4','sourceCommit':'54cd494d0b39abfc7a958fcc876f706271f8b909','sourceArchiveSha256':'5ff26d7e4dc45d883426b2729d105f6ac0f817853257d967b491806551da3e92',
+    'binarySha256':sha,'buildManifestSha256':sums['/usr/bin/dockerd'],'compiler':'go1.27.5','sourceCommit':'54cd494d0b39abfc7a958fcc876f706271f8b909','sourceArchiveSha256':'5ff26d7e4dc45d883426b2729d105f6ac0f817853257d967b491806551da3e92',
     'cryptoSymbols':len(crypto),'openpgpSymbols':len(openpgp),
     'sourcePackageGraphSha256':graph_sha}))
 Path('evidence/container-tools/docker-daemon-package-graph.txt').write_bytes(graph)
